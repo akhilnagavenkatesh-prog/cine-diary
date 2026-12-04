@@ -1,9 +1,11 @@
+import os
 import re
 import secrets
 import requests
 import cloudinary
 import cloudinary.uploader
 from flask import current_app
+from werkzeug.utils import secure_filename
 
 ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 
@@ -39,20 +41,37 @@ def validate_image_file(file_storage):
 
 def upload_image_to_cloudinary(file_storage, folder: str):
     validate_image_file(file_storage)
-    if not is_cloudinary_configured():
-        raise ValueError("Cloudinary credentials are missing in .env.")
 
-    result = cloudinary.uploader.upload(
-        file_storage,
-        folder=f"cine_diary/{folder}",
-        resource_type="image",
-        allowed_formats=list(ALLOWED_EXTENSIONS),
-    )
-    return result["secure_url"], result["public_id"]
+    # Use Cloudinary when configured (required for Render persistence)
+    if is_cloudinary_configured():
+        result = cloudinary.uploader.upload(
+            file_storage,
+            folder=f"cine_diary/{folder}",
+            resource_type="image",
+            allowed_formats=list(ALLOWED_EXTENSIONS),
+        )
+        return result["secure_url"], result["public_id"]
+
+    # Local disk fallback when Cloudinary keys are left blank
+    upload_dir = os.path.join(current_app.static_folder, "uploads", folder)
+    os.makedirs(upload_dir, exist_ok=True)
+    safe_name = secure_filename(file_storage.filename)
+    unique_name = f"{secrets.token_hex(8)}_{safe_name}"
+    file_path = os.path.join(upload_dir, unique_name)
+    file_storage.save(file_path)
+    return f"/static/uploads/{folder}/{unique_name}", f"local:{folder}/{unique_name}"
 
 
 def delete_cloudinary_image(public_id: str):
-    if public_id and is_cloudinary_configured():
+    if not public_id:
+        return
+    if public_id.startswith("local:"):
+        rel_path = public_id.split("local:", 1)[1]
+        local_path = os.path.join(current_app.static_folder, "uploads", rel_path)
+        if os.path.exists(local_path):
+            os.remove(local_path)
+        return
+    if is_cloudinary_configured():
         try:
             cloudinary.uploader.destroy(public_id, resource_type="image")
         except Exception as e:
@@ -84,7 +103,7 @@ def send_sms_otp(mobile: str, otp: str, purpose: str) -> dict:
         return {
             "delivered": True,
             "mode": "dev_console",
-            "message": "Telegram keys missing in .env. OTP printed in terminal logs.",
+            "message": "Telegram keys missing. OTP printed in logs.",
         }
 
     url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
