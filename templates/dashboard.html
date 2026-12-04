@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="container">
+  <!-- Hero Welcome & Stats -->
+  <section class="hero-banner">
+    <div>
+      <p class="hero-kicker">MY MOVIE DIARY</p>
+      <h1>Welcome back, <span>{{ current_user.full_name }}</span></h1>
+      <p class="subtitle">Discover Movies. Record Memories. Relive Cinema.</p>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <span class="stat-num">{{ total_movies }}</span>
+        <span class="stat-label">Total Movies Watched</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-num">{{ total_watches }}</span>
+        <span class="stat-label">Total Theatre Watches</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-num">{{ collections|length }}</span>
+        <span class="stat-label">Year Collections</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Year-Wise Movie Collections -->
+  <section class="section">
+    <div class="section-header">
+      <h2>Year-Wise Cinema Collections</h2>
+      <button class="btn btn-primary" onclick="openModal('createYearModal')">+ Create New Year</button>
+    </div>
+
+    {% if collections %}
+      <div class="year-grid">
+        {% for col in collections %}
+          <a href="{{ url_for('year_collection_view', year_val=col.year_val) }}" class="year-card">
+            <div class="year-badge">🎞️ COLLECTION</div>
+            <h3>{{ col.year_val }}</h3>
+            <p>{{ col.movies|length }} Movies Logged</p>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p>No year collections yet. Click <strong>+ Create New Year</strong> (e.g., 2024, 2025, 2026) to start your theatre diary.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Favourite Movies -->
+  {% if favourite_movies %}
+  <section class="section">
+    <div class="section-header">
+      <h2>❤️ Favourite Movies</h2>
+    </div>
+    <div class="movie-grid">
+      {% for movie in favourite_movies %}
+        <a href="{{ url_for('movie_detail', movie_id=movie.id) }}" class="movie-card">
+          <div class="poster-wrap">
+            <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" loading="lazy" />
+            <span class="rating-pill">★ {{ movie.latest_rating }}/10</span>
+          </div>
+          <div class="movie-info">
+            <h4>{{ movie.title }}</h4>
+            <p>{{ movie.release_year }} • {{ movie.watches|length }} Watch(es)</p>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Recently Added Movies -->
+  <section class="section">
+    <div class="section-header">
+      <h2>Recently Added Movies</h2>
+    </div>
+    {% if recent_movies %}
+      <div class="movie-grid">
+        {% for movie in recent_movies %}
+          <a href="{{ url_for('movie_detail', movie_id=movie.id) }}" class="movie-card">
+            <div class="poster-wrap">
+              <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" loading="lazy" />
+              <span class="rating-pill">★ {{ movie.latest_rating }}/10</span>
+            </div>
+            <div class="movie-info">
+              <h4>{{ movie.title }}</h4>
+              <p>{{ movie.collection.year_val }} Diary • {{ movie.watches|length }} Watch(es)</p>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p>Your recent theatre watches will appear here once you add movies to a year collection.</p>
+      </div>
+    {% endif %}
+  </section>
+</main>
+
+<!-- Create New Year Modal -->
+<div id="createYearModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Create New Year Collection</h3>
+      <button class="close-btn" onclick="closeModal('createYearModal')">&times;</button>
+    </div>
+    <form action="{{ url_for('create_year_collection') }}" method="POST">
+      <div class="form-group">
+        <label>Collection Year</label>
+        <input type="number" name="year_val" min="1950" max="2099" value="2026" required />
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Create Collection</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

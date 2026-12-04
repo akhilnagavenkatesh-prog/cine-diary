@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="container">
+  <a href="{{ url_for('year_collection_view', year_val=movie.collection.year_val) }}" class="back-link">
+    ← Back to {{ movie.collection.year_val }} Collection
+  </a>
+
+  <section class="detail-hero">
+    <div class="detail-poster">
+      <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" />
+    </div>
+    <div class="detail-meta">
+      <div class="detail-title-row">
+        <h1>{{ movie.title }} <span>({{ movie.release_year }})</span></h1>
+        <form action="{{ url_for('toggle_favourite', movie_id=movie.id) }}" method="POST">
+          <button type="submit" class="btn btn-outline">
+            {{ "❤️ Favourited" if movie.is_favourite else "🤍 Add to Favourites" }}
+          </button>
+        </form>
+      </div>
+
+      <p class="meta-tags">
+        <strong>Genre:</strong> {{ movie.genre }} &nbsp;|&nbsp;
+        <strong>Director:</strong> {{ movie.director }}
+      </p>
+      {% if movie.cast_members %}
+        <p class="meta-tags"><strong>Cast:</strong> {{ movie.cast_members }}</p>
+      {% endif %}
+      {% if movie.storyline %}
+        <p class="storyline">{{ movie.storyline }}</p>
+      {% endif %}
+
+      <div class="detail-actions">
+        <button class="btn btn-primary" onclick="openModal('addWatchModal')">+ Log Re-Watch</button>
+        <button class="btn btn-secondary" onclick="openModal('editMovieModal')">Edit Movie Info</button>
+        <form action="{{ url_for('delete_movie', movie_id=movie.id) }}" method="POST" onsubmit="return confirm('Delete this movie and all watch memories?');">
+          <button type="submit" class="btn btn-danger">Delete Movie</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Multiple Watch History & Tickets -->
+  <section class="section">
+    <h2>Theatre Watch History ({{ movie.watches|length }} Watch{{ 'es' if movie.watches|length != 1 else '' }})</h2>
+    <div class="watch-timeline">
+      {% for w in movie.watches %}
+        <div class="watch-card">
+          <div class="watch-card-header">
+            <div>
+              <span class="watch-ordinal">Watch #{{ w.watch_number }}</span>
+              <strong class="watch-date">{{ w.watch_date.strftime('%d %B %Y') }}</strong>
+            </div>
+            <div class="watch-rating">★ {{ w.rating }}/10</div>
+          </div>
+
+          {% if w.review %}
+            <p class="watch-review">"{{ w.review }}"</p>
+          {% endif %}
+
+          <div class="ticket-section">
+            {% if w.ticket_url %}
+              <div class="ticket-preview">
+                <a href="{{ w.ticket_url }}" target="_blank">
+                  <img src="{{ w.ticket_url }}" alt="Theatre Ticket Watch #{{ w.watch_number }}" />
+                </a>
+                <div class="ticket-controls">
+                  <form action="{{ url_for('upload_or_replace_ticket', watch_id=w.id) }}" method="POST" enctype="multipart/form-data">
+                    <label class="btn btn-secondary btn-sm">
+                      Replace Ticket
+                      <input type="file" name="ticket_file" accept=".jpg,.jpeg,.png,.webp" onchange="this.form.submit()" hidden />
+                    </label>
+                  </form>
+                  <form action="{{ url_for('delete_ticket', watch_id=w.id) }}" method="POST">
+                    <button type="submit" class="btn btn-danger btn-sm">Delete Ticket</button>
+                  </form>
+                </div>
+              </div>
+            {% else %}
+              <form action="{{ url_for('upload_or_replace_ticket', watch_id=w.id) }}" method="POST" enctype="multipart/form-data">
+                <label class="btn btn-ticket">
+                  🎟️ Upload Movie Ticket
+                  <input type="file" name="ticket_file" accept=".jpg,.jpeg,.png,.webp" onchange="this.form.submit()" hidden />
+                </label>
+              </form>
+            {% endif %}
+
+            {% if movie.watches|length > 1 %}
+              <form action="{{ url_for('delete_watch_entry', watch_id=w.id) }}" method="POST" class="mt-2">
+                <button type="submit" class="link-danger">Remove Watch #{{ w.watch_number }}</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+</main>
+
+<!-- Add Re-Watch Modal -->
+<div id="addWatchModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Log Another Theatre Watch for {{ movie.title }}</h3>
+      <button class="close-btn" onclick="closeModal('addWatchModal')">&times;</button>
+    </div>
+    <form action="{{ url_for('add_watch_entry', movie_id=movie.id) }}" method="POST" enctype="multipart/form-data">
+      <div class="form-group">
+        <label>Theatre Watching Date *</label>
+        <input type="date" name="watch_date" required />
+      </div>
+      <div class="form-group">
+        <label>Personal Rating (out of 10) *</label>
+        <input type="number" name="rating" step="0.5" min="0" max="10" value="9.5" required />
+      </div>
+      <div class="form-group">
+        <label>🎟️ Upload Theatre Ticket (Optional)</label>
+        <input type="file" name="ticket_file" accept=".jpg,.jpeg,.png,.webp" />
+      </div>
+      <div class="form-group">
+        <label>Personal Review</label>
+        <textarea name="review" rows="3" placeholder="How was the re-watch experience?"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Add Watch Entry</button>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Movie Modal -->
+<div id="editMovieModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Edit {{ movie.title }}</h3>
+      <button class="close-btn" onclick="closeModal('editMovieModal')">&times;</button>
+    </div>
+    <form action="{{ url_for('edit_movie', movie_id=movie.id) }}" method="POST" enctype="multipart/form-data">
+      <div class="form-group">
+        <label>Title</label>
+        <input type="text" name="title" value="{{ movie.title }}" required />
+      </div>
+      <div class="form-group">
+        <label>Release Year</label>
+        <input type="number" name="release_year" value="{{ movie.release_year }}" required />
+      </div>
+      <div class="form-group">
+        <label>Replace Poster (Optional)</label>
+        <input type="file" name="poster_file" accept=".jpg,.jpeg,.png,.webp" />
+      </div>
+      <div class="form-group">
+        <label>Genre</label>
+        <input type="text" name="genre" value="{{ movie.genre }}" />
+      </div>
+      <div class="form-group">
+        <label>Director</label>
+        <input type="text" name="director" value="{{ movie.director }}" />
+      </div>
+      <div class="form-group">
+        <label>Cast</label>
+        <input type="text" name="cast_members" value="{{ movie.cast_members }}" />
+      </div>
+      <div class="form-group">
+        <label>Storyline</label>
+        <textarea name="storyline" rows="3">{{ movie.storyline }}</textarea>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Save Changes</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="container">
+  <div class="section-header">
+    <div>
+      <a href="{{ url_for('dashboard') }}" class="back-link">← Back to All Collections</a>
+      <h1>{{ collection.year_val }} Theatre Diary</h1>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('addMovieModal')">+ Add Movie Watch</button>
+  </div>
+
+  <!-- Month & Date-Wise Filter and Sort Bar -->
+  {% if movies %}
+  <div class="month-toolbar">
+    <div class="month-pills">
+      <a href="{{ url_for('year_collection_view', year_val=collection.year_val, month='all', sort=sort_order) }}"
+         class="month-pill {{ 'active' if selected_month == 'all' else '' }}">
+        All Months ({{ movies|length }})
+      </a>
+      {% for m_key, m_label in month_filter_options %}
+        <a href="{{ url_for('year_collection_view', year_val=collection.year_val, month=m_key, sort=sort_order) }}"
+           class="month-pill {{ 'active' if selected_month == m_key else '' }}">
+          {{ m_label.split(' ')[0] }}
+        </a>
+      {% endfor %}
+    </div>
+
+    <div class="sort-toggle">
+      <a href="{{ url_for('year_collection_view', year_val=collection.year_val, month=selected_month, sort='asc') }}"
+         class="btn btn-sm {{ 'btn-primary' if sort_order == 'asc' else 'btn-outline' }}">
+        Date: Oldest → Latest
+      </a>
+      <a href="{{ url_for('year_collection_view', year_val=collection.year_val, month=selected_month, sort='desc') }}"
+         class="btn btn-sm {{ 'btn-primary' if sort_order == 'desc' else 'btn-outline' }}">
+        Date: Latest → Oldest
+      </a>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Month-Wise Sections (Sorted Date-Wise Inside Each Month) -->
+  {% if monthly_groups %}
+    {% for group in monthly_groups %}
+      <section class="month-section">
+        <div class="month-heading">
+          <h2>📅 {{ group.label }}</h2>
+          <span class="month-count">{{ group.entries|length }} Watch{{ 'es' if group.entries|length != 1 else '' }}</span>
+        </div>
+
+        <div class="movie-grid">
+          {% for item in group.entries %}
+            {% set movie = item.movie %}
+            {% set watch = item.watch %}
+            <div class="movie-card">
+              <a href="{{ url_for('movie_detail', movie_id=movie.id) }}" class="poster-wrap">
+                <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" />
+                <span class="rating-pill">★ {{ watch.rating if watch else movie.latest_rating }}/10</span>
+                {% if watch %}
+                  <span class="date-calendar-badge">
+                    <span class="cal-day">{{ watch.watch_date.strftime('%d') }}</span>
+                    <span class="cal-mon">{{ watch.watch_date.strftime('%b') }} • {{ watch.watch_date.strftime('%a') }}</span>
+                  </span>
+                {% endif %}
+              </a>
+              <div class="movie-info">
+                <h4>{{ movie.title }}</h4>
+                <p>
+                  {% if watch %}
+                    <strong class="date-inline">{{ watch.watch_date.strftime('%d %B %Y') }}</strong> • Watch #{{ watch.watch_number }}
+                  {% else %}
+                    {{ movie.genre }} • {{ movie.release_year }}
+                  {% endif %}
+                </p>
+                {% if watch %}
+                  <form action="{{ url_for('upload_or_replace_ticket', watch_id=watch.id) }}" method="POST" enctype="multipart/form-data" class="quick-ticket-form">
+                    <label class="btn btn-ticket btn-block">
+                      🎟️ {{ 'Replace Ticket' if watch.ticket_url else 'Upload Movie Ticket' }}
+                      <input type="file" name="ticket_file" accept=".jpg,.jpeg,.png,.webp" onchange="this.form.submit()" hidden />
+                    </label>
+                  </form>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state">
+      <p>No movies logged in <strong>{{ collection.year_val }}</strong> yet. Click <strong>+ Add Movie Watch</strong> to preserve your first memory.</p>
+    </div>
+  {% endif %}
+</main>
+
+<!-- Add Movie Modal with TMDB Autofill -->
+<div id="addMovieModal" class="modal">
+  <div class="modal-content modal-lg">
+    <div class="modal-header">
+      <h3>Add Movie to {{ collection.year_val }} Diary</h3>
+      <button class="close-btn" onclick="closeModal('addMovieModal')">&times;</button>
+    </div>
+
+    <!-- Optional TMDB Search Bar -->
+    <div class="tmdb-box">
+      <label>Auto-fill from TMDB (Optional)</label>
+      <div class="input-with-btn">
+        <input type="text" id="tmdb-query" placeholder="Search movie title (e.g., RRR, Kalki, Dune)..." />
+        <button type="button" class="btn btn-secondary btn-sm" onclick="searchTMDB()">Search TMDB</button>
+      </div>
+      <div id="tmdb-results" class="tmdb-results"></div>
+    </div>
+
+    <form action="{{ url_for('add_movie', year_val=collection.year_val) }}" method="POST" enctype="multipart/form-data">
+      <input type="hidden" id="tmdb_id" name="tmdb_id" />
+      <input type="hidden" id="tmdb_poster_url" name="tmdb_poster_url" />
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Movie Name *</label>
+          <input type="text" id="movie_title" name="title" required />
+        </div>
+        <div class="form-group">
+          <label>Movie Release Year *</label>
+          <input type="number" id="movie_release_year" name="release_year" value="{{ collection.year_val }}" required />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Theatre Watching Date *</label>
+          <input type="date" name="watch_date" required />
+        </div>
+        <div class="form-group">
+          <label>Personal Rating (out of 10) *</label>
+          <input type="number" name="rating" step="0.5" min="0" max="10" value="9.0" required />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Upload Movie Poster (JPG, PNG, WebP)</label>
+          <input type="file" name="poster_file" accept=".jpg,.jpeg,.png,.webp" />
+        </div>
+        <div class="form-group">
+          <label>🎟️ Upload Theatre Ticket (Optional)</label>
+          <input type="file" name="ticket_file" accept=".jpg,.jpeg,.png,.webp" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Genre</label>
+          <input type="text" id="movie_genre" name="genre" placeholder="Action, Drama, Sci-Fi" />
+        </div>
+        <div class="form-group">
+          <label>Director</label>
+          <input type="text" id="movie_director" name="director" placeholder="Director name" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Cast</label>
+        <input type="text" id="movie_cast" name="cast_members" placeholder="Lead actors" />
+      </div>
+
+      <div class="form-group">
+        <label>Storyline</label>
+        <textarea id="movie_storyline" name="storyline" rows="2" placeholder="Brief plot summary..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Personal Review & Theatre Memory</label>
+        <textarea name="review" rows="3" placeholder="Which theatre, screen, seat, or unforgettable moment?"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" name="is_favourite" /> Mark as Favourite Movie ❤️
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Save Movie to Diary</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

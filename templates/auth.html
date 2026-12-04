@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="auth-stage">
+  <!-- Animated Cinema Background Symbols -->
+  <div class="cinema-bg" aria-hidden="true">
+    <span class="cinema-icon float-1" style="top:8%; left:7%;">🎥</span>
+    <span class="cinema-icon flicker-1" style="top:14%; right:10%;">🔦</span>
+    <span class="cinema-icon spin-slow" style="top:28%; left:18%;">🎬</span>
+    <span class="cinema-icon float-2" style="top:22%; right:24%;">🎙️</span>
+    <span class="cinema-icon drift-1" style="top:52%; left:6%;">🎞️</span>
+    <span class="cinema-icon float-1" style="top:58%; right:8%;">🎭</span>
+    <span class="cinema-icon flicker-2" style="bottom:16%; left:14%;">📽️</span>
+    <span class="cinema-icon float-2" style="bottom:12%; right:16%;">🎟️</span>
+    <span class="cinema-icon spin-slow" style="top:74%; left:28%;">🎧</span>
+    <span class="cinema-icon flicker-1" style="top:10%; left:46%;">🖥️</span>
+  </div>
+
+  <!-- Centered Glassmorphism Auth Card -->
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1 class="brand-logo">CINE<span>DIARY</span></h1>
+      <p class="tagline">Discover Movies. Record Memories. Relive Cinema.</p>
+    </div>
+
+    <div class="auth-tabs">
+      <button type="button" class="tab-btn active" data-target="login-panel">Sign In</button>
+      <button type="button" class="tab-btn" data-target="register-panel">Create Account</button>
+      <button type="button" class="tab-btn" data-target="forgot-panel">Forgot Password</button>
+    </div>
+
+    <!-- LOGIN PANEL -->
+    <form id="login-panel" class="auth-panel active" action="{{ url_for('login') }}" method="POST">
+      <div class="form-group">
+        <label>Mobile Number</label>
+        <input type="tel" name="mobile" placeholder="10-digit mobile number" required />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Enter password" required />
+      </div>
+      <div class="form-row-between">
+        <label class="checkbox-label">
+          <input type="checkbox" name="remember" checked /> Remember Me
+        </label>
+        <a href="#" class="link-muted switch-link" data-target="forgot-panel">Forgot Password?</a>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Sign In to Diary</button>
+    </form>
+
+    <!-- REGISTRATION PANEL -->
+    <form id="register-panel" class="auth-panel" action="{{ url_for('register') }}" method="POST">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" name="full_name" placeholder="e.g., Akhil Naga Venkatesh" required />
+      </div>
+      <div class="form-group">
+        <label>Mobile Number</label>
+        <div class="input-with-btn">
+          <input type="tel" id="reg-mobile" name="mobile" placeholder="10-digit mobile number" required />
+          <button type="button" class="btn btn-secondary btn-sm" onclick="sendOTP('REGISTER', 'reg-mobile', 'reg-otp-status')">Send OTP</button>
+        </div>
+        <small id="reg-otp-status" class="otp-status"></small>
+      </div>
+      <div class="form-group">
+        <label>6-Digit Mobile OTP</label>
+        <input type="text" name="otp" maxlength="6" placeholder="Enter 6-digit OTP" required />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Minimum 6 characters" required />
+      </div>
+      <div class="form-group">
+        <label>Confirm Password</label>
+        <input type="password" name="confirm_password" placeholder="Re-enter password" required />
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Verify & Create Account</button>
+    </form>
+
+    <!-- FORGOT PASSWORD PANEL -->
+    <form id="forgot-panel" class="auth-panel" action="{{ url_for('reset_password') }}" method="POST">
+      <div class="form-group">
+        <label>Registered Mobile Number</label>
+        <div class="input-with-btn">
+          <input type="tel" id="reset-mobile" name="mobile" placeholder="10-digit mobile number" required />
+          <button type="button" id="resend-otp-btn" class="btn btn-secondary btn-sm" onclick="sendOTP('RESET', 'reset-mobile', 'reset-otp-status', true)">Send OTP</button>
+        </div>
+        <small id="reset-otp-status" class="otp-status"></small>
+      </div>
+      <div class="form-group">
+        <label>6-Digit OTP (Expires in 5 mins)</label>
+        <input type="text" name="otp" maxlength="6" placeholder="Enter 6-digit OTP" required />
+      </div>
+      <div class="form-group">
+        <label>New Password</label>
+        <input type="password" name="new_password" placeholder="Minimum 6 characters" required />
+      </div>
+      <div class="form-group">
+        <label>Confirm New Password</label>
+        <input type="password" name="confirm_password" placeholder="Re-enter new password" required />
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Verify OTP & Reset Password</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
