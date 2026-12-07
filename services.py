@@ -42,7 +42,6 @@ def validate_image_file(file_storage):
 def upload_image_to_cloudinary(file_storage, folder: str):
     validate_image_file(file_storage)
 
-    # Use Cloudinary when configured (required for Render persistence)
     if is_cloudinary_configured():
         result = cloudinary.uploader.upload(
             file_storage,
@@ -52,7 +51,6 @@ def upload_image_to_cloudinary(file_storage, folder: str):
         )
         return result["secure_url"], result["public_id"]
 
-    # Local disk fallback when Cloudinary keys are left blank
     upload_dir = os.path.join(current_app.static_folder, "uploads", folder)
     os.makedirs(upload_dir, exist_ok=True)
     safe_name = secure_filename(file_storage.filename)

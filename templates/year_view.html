@@ -9,7 +9,6 @@
     <button class="btn btn-primary" onclick="openModal('addMovieModal')">+ Add Movie Watch</button>
   </div>
 
-  <!-- Month & Date-Wise Filter and Sort Bar -->
   {% if movies %}
   <div class="month-toolbar">
     <div class="month-pills">
@@ -38,7 +37,6 @@
   </div>
   {% endif %}
 
-  <!-- Month-Wise Sections (Sorted Date-Wise Inside Each Month) -->
   {% if monthly_groups %}
     {% for group in monthly_groups %}
       <section class="month-section">
@@ -100,7 +98,6 @@
       <button class="close-btn" onclick="closeModal('addMovieModal')">&times;</button>
     </div>
 
-    <!-- Optional TMDB Search Bar -->
     <div class="tmdb-box">
       <label>Auto-fill from TMDB (Optional)</label>
       <div class="input-with-btn">

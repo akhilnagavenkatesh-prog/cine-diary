@@ -260,7 +260,7 @@ def create_year_collection():
 @login_required
 def year_collection_view(year_val):
     collection = YearCollection.query.filter_by(user_id=current_user.id, year_val=year_val).first_or_404()
-    sort_order = request.args.get("sort", "asc")  # 'asc' = Jan 1 -> Dec 31, 'desc' = Dec 31 -> Jan 1
+    sort_order = request.args.get("sort", "asc")
     selected_month = request.args.get("month", "all")
 
     movies = Movie.query.filter_by(user_id=current_user.id, collection_id=collection.id).all()
@@ -281,8 +281,8 @@ def year_collection_view(year_val):
             continue
 
         for w in watches:
-            month_key = w.watch_date.strftime("%m")       # "01" .. "12"
-            month_label = w.watch_date.strftime("%B %Y")  # e.g., "December 2026"
+            month_key = w.watch_date.strftime("%m")
+            month_label = w.watch_date.strftime("%B %Y")
             available_months[month_key] = month_label
 
             if selected_month != "all" and month_key != selected_month:
@@ -293,11 +293,8 @@ def year_collection_view(year_val):
             )
 
     reverse_sort = sort_order == "desc"
-
-    # 1. Sort months chronologically (Jan -> Dec) or reverse (Dec -> Jan)
     sorted_month_list = sorted(monthly_groups.values(), key=lambda g: g["key"], reverse=reverse_sort)
 
-    # 2. Inside each month, sort movies strictly by exact watch_date (day of month), then watch_number
     for group in sorted_month_list:
         group["entries"].sort(
             key=lambda x: (
